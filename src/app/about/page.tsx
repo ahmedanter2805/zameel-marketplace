@@ -6,10 +6,10 @@ export default async function AboutPage() {
   const locale = await getServerLocale();
 
   const team = [
+    { name: "Kirolos Milad", id: "25050079" },
     { name: "Ahmed Khaled", id: "25050074" },
     { name: "Nayera Helal", id: "25050076" },
     { name: "Yaseen Mohamed", id: "25050095" },
-    { name: "Kirolos Milad", id: "25050079" },
   ];
 
   return (
