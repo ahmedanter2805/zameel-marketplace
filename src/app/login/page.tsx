@@ -31,7 +31,7 @@ export default function LoginPage() {
           setError(authError.message);
           return;
         }
-        router.push("/dashboard");
+        router.push(targetEmail.toLowerCase() === "admin@zameel.edu.eg" ? "/admin" : "/dashboard");
         router.refresh();
       } else {
         const res = await fetch("/api/auth/demo", {
@@ -120,17 +120,16 @@ export default function LoginPage() {
         </p>
       </div>
 
-      {/* Presentation Demo Credentials Card when Supabase is not configured */}
-      {isDemoMode && (
-        <div className="rounded-2xl border border-[#4B329B]/25 bg-[#F4F1FF] p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-[#1F2A5C]">
-              {locale === "ar" ? "بيانات الدخول التجريبية للعرض" : "Presentation Demo Accounts"}
-            </h2>
-            <span className="rounded-full bg-[#4B329B] px-2.5 py-0.5 text-[10px] font-bold text-white">
-              Demo Mode
-            </span>
-          </div>
+      {/* Quick-Test Accounts Card (works in both Live Supabase Auth & Demo Mode) */}
+      <div className="rounded-2xl border border-[#4B329B]/25 bg-[#F4F1FF] p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-extrabold text-[#1F2A5C]">
+            {locale === "ar" ? "حسابات التجربة السريعة" : "Quick-Test Accounts"}
+          </h2>
+          <span className="rounded-full bg-[#4B329B] px-2.5 py-0.5 text-[10px] font-bold text-white">
+            {isDemoMode ? "Demo Mode" : "Supabase Live"}
+          </span>
+        </div>
 
           <div className="space-y-2 text-xs">
             <div className="rounded-xl bg-white border border-[#E4E1D8] p-3 flex flex-wrap items-center justify-between gap-2">
@@ -182,7 +181,6 @@ export default function LoginPage() {
             </div>
           </div>
         </div>
-      )}
     </div>
   );
 }
