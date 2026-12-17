@@ -2,8 +2,32 @@ import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { studentListingSchema } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getServerDemoSession } from "@/lib/auth/demo-session";
 
 export async function POST(request: Request) {
+  if (!isSupabaseConfigured()) {
+    const demo = await getServerDemoSession();
+    if (!demo) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+    const body = await request.json().catch(() => null);
+    const parsed = studentListingSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid student listing data." }, { status: 400 });
+    }
+    return NextResponse.json(
+      {
+        listing: {
+          id: `demo-lst-${Date.now()}`,
+          review_status: "pending_review",
+        },
+        mode: "presentation_demo",
+      },
+      { status: 201 }
+    );
+  }
+
   const { errorResponse, supabase, user } = await requireAuthenticatedUser();
   if (errorResponse || !supabase || !user) return errorResponse!;
 

@@ -139,6 +139,7 @@ export function UserDashboardClient({
   const handleLogout = async () => {
     const supabase = createClient();
     if (supabase) await supabase.auth.signOut();
+    else await fetch("/api/auth/demo", { method: "DELETE" });
     router.push("/");
     router.refresh();
   };

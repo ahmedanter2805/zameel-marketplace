@@ -3,18 +3,30 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export async function POST(request: Request) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json(
-      { error: "Supabase is not configured. Coupons are validated on the database server." },
-      { status: 503 }
-    );
-  }
-
   const body = await request.json().catch(() => null);
   const code = String(body?.code ?? "").trim().toUpperCase();
   const subtotalPiasters = Math.max(0, Number(body?.subtotal_piasters ?? 0));
 
   if (!code) return NextResponse.json({ error: "Coupon code required." }, { status: 400 });
+
+  if (!isSupabaseConfigured()) {
+    if (code === "ZAMEEL10") {
+      if (subtotalPiasters < 20000) {
+        return NextResponse.json({ error: "Minimum order for ZAMEEL10 is 200 EGP." }, { status: 400 });
+      }
+      return NextResponse.json({
+        code: "ZAMEEL10",
+        discount_piasters: Math.min(15000, Math.floor((subtotalPiasters * 10) / 100)),
+      });
+    }
+    if (code === "GRAD50") {
+      if (subtotalPiasters < 60000) {
+        return NextResponse.json({ error: "Minimum order for GRAD50 is 600 EGP." }, { status: 400 });
+      }
+      return NextResponse.json({ code: "GRAD50", discount_piasters: 5000 });
+    }
+    return NextResponse.json({ error: "Invalid coupon code. Try ZAMEEL10 or GRAD50." }, { status: 404 });
+  }
 
   const admin = createAdminClient();
   if (!admin) {

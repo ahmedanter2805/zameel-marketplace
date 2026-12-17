@@ -2,8 +2,29 @@ import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { rentalBookingSchema } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getServerDemoSession } from "@/lib/auth/demo-session";
 
 export async function POST(request: Request) {
+  if (!isSupabaseConfigured()) {
+    const demo = await getServerDemoSession();
+    if (!demo) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+    const body = await request.json().catch(() => null);
+    const parsed = rentalBookingSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid rental booking input." }, { status: 400 });
+    }
+    return NextResponse.json(
+      {
+        booking_number: `RNT-DEMO-${Date.now().toString().slice(-6)}`,
+        mode: "presentation_demo",
+      },
+      { status: 201 }
+    );
+  }
+
   const { errorResponse, supabase, user } = await requireAuthenticatedUser();
   if (errorResponse || !supabase || !user) return errorResponse!;
 

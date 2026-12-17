@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getServerDemoSession } from "@/lib/auth/demo-session";
+import { getDemoDashboardData } from "@/lib/auth/demo-data";
 
 export async function GET() {
+  if (!isSupabaseConfigured()) {
+    const demo = await getServerDemoSession();
+    if (!demo) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+    return NextResponse.json(getDemoDashboardData(demo));
+  }
+
   const { errorResponse, supabase, user } = await requireAuthenticatedUser();
   if (errorResponse || !supabase || !user) return errorResponse!;
 

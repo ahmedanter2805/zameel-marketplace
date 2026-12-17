@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { GraduationCap } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
@@ -9,6 +10,7 @@ import type { Faculty, University } from "@/lib/types";
 
 export default function RegisterPage() {
   const { locale, t } = useLocale();
+  const router = useRouter();
   const [universities, setUniversities] = useState<University[]>([]);
   const [faculties, setFaculties] = useState<Faculty[]>([]);
 
@@ -43,7 +45,26 @@ export default function RegisterPage() {
 
     const supabase = createClient();
     if (!supabase) {
-      setError(t.common.configBanner);
+      setLoading(true);
+      const res = await fetch("/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "register",
+          full_name: fullName,
+          email,
+          phone,
+          student_id: studentId,
+        }),
+      });
+      setLoading(false);
+      if (!res.ok) {
+        const data = await res.json();
+        setError(data.error ?? "Registration failed.");
+        return;
+      }
+      router.push("/dashboard");
+      router.refresh();
       return;
     }
 

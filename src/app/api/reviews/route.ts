@@ -1,8 +1,35 @@
 import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { reviewSchema } from "@/lib/validation";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getServerDemoSession } from "@/lib/auth/demo-session";
 
 export async function POST(request: Request) {
+  if (!isSupabaseConfigured()) {
+    const demo = await getServerDemoSession();
+    const body = await request.json().catch(() => null);
+    const parsed = reviewSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid review input." }, { status: 400 });
+    }
+    return NextResponse.json(
+      {
+        review: {
+          id: `demo-rev-${Date.now()}`,
+          user_id: demo?.id ?? "guest-demo",
+          target_type: parsed.data.target_type,
+          rating: parsed.data.rating,
+          title: parsed.data.title ?? null,
+          comment: parsed.data.comment,
+          is_verified_transaction: Boolean(demo),
+          moderation_status: "published",
+          created_at: new Date().toISOString(),
+        },
+      },
+      { status: 201 }
+    );
+  }
+
   const { errorResponse, supabase, user } = await requireAuthenticatedUser();
   if (errorResponse || !supabase || !user) return errorResponse!;
 

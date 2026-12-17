@@ -5,6 +5,7 @@ import { getServerLocale } from "@/lib/i18n/server";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { StoreProvider } from "@/components/providers/StoreProvider";
 import { createClient } from "@/lib/supabase/server";
+import { getServerDemoSession } from "@/lib/auth/demo-session";
 import { getCategories, getSiteSettings } from "@/lib/data/catalog";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -65,6 +66,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         .eq("id", user.id)
         .single();
       userRole = profile?.role ?? "student";
+    }
+  } else {
+    const demo = await getServerDemoSession();
+    if (demo) {
+      userEmail = demo.email;
+      userRole = demo.role;
     }
   }
 

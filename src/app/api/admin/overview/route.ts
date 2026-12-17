@@ -1,7 +1,21 @@
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/auth/guards";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getServerDemoSession } from "@/lib/auth/demo-session";
+import { getDemoAdminOverview } from "@/lib/auth/demo-data";
 
 export async function GET() {
+  if (!isSupabaseConfigured()) {
+    const demo = await getServerDemoSession();
+    if (!demo) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+    if (demo.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden: Administrator access required." }, { status: 403 });
+    }
+    return NextResponse.json(getDemoAdminOverview());
+  }
+
   const { errorResponse, supabase } = await requireAdminUser();
   if (errorResponse || !supabase) return errorResponse!;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -57,11 +57,30 @@ export function SiteHeader({
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [catMenuOpen, setCatMenuOpen] = useState(false);
+  const catMenuRef = useRef<HTMLDivElement | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   const rootCategories = categories.filter((c) => !c.parent_id);
+
+  useEffect(() => {
+    if (!catMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (catMenuRef.current && !catMenuRef.current.contains(e.target as Node)) {
+        setCatMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCatMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [catMenuOpen]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -98,6 +117,7 @@ export function SiteHeader({
   };
 
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-[#E4E1D8] bg-white/95 backdrop-blur-md">
       {/* A. Configurable Announcement Bar */}
       {announcement.enabled && (
@@ -292,37 +312,38 @@ export function SiteHeader({
         <div className="mx-auto max-w-7xl px-4 flex items-center justify-between text-sm font-semibold text-[#14192D]">
           <div className="flex items-center gap-6">
             {/* Categories Mega Dropdown */}
-            <div
-              className="relative"
-              onMouseEnter={() => setCatMenuOpen(true)}
-              onMouseLeave={() => setCatMenuOpen(false)}
-            >
+            <div ref={catMenuRef} className="relative">
               <button
                 type="button"
+                aria-expanded={catMenuOpen}
                 onClick={() => setCatMenuOpen((v) => !v)}
-                className="flex items-center gap-1.5 py-2.5 text-[#1F2A5C] hover:text-[#4B329B]"
+                className="flex items-center gap-1.5 py-2.5 text-[#1F2A5C] hover:text-[#4B329B] transition-colors"
               >
                 <span>{t.nav.categories}</span>
-                <ChevronDown className="h-4 w-4" />
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-150 ${
+                    catMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
               </button>
 
               {catMenuOpen && (
-                <div className="absolute top-full start-0 w-[680px] rounded-b-2xl border border-[#E4E1D8] bg-white p-5 shadow-2xl grid grid-cols-3 gap-3 z-50">
+                <div className="absolute top-full start-0 w-[min(680px,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-b-2xl border border-[#E4E1D8] bg-white p-5 shadow-2xl grid grid-cols-2 md:grid-cols-3 gap-2.5 z-50">
                   {rootCategories.map((cat) => (
                     <Link
                       key={cat.id}
                       href={`/category/${cat.slug}`}
                       onClick={() => setCatMenuOpen(false)}
-                      className="rounded-lg p-2 hover:bg-[#F7F6F2] transition flex items-center gap-2.5"
+                      className="rounded-lg p-2 hover:bg-[#F7F6F2] transition flex items-center gap-2.5 min-w-0"
                     >
                       <Image
                         src={cat.image_url ?? "https://upload.wikimedia.org/wikipedia/commons/a/ac/Resistor.JPG"}
                         alt={pickLocalized(cat as unknown as Record<string, unknown>, "name", locale)}
                         width={32}
                         height={32}
-                        className="rounded-md border border-[#E4E1D8] object-cover h-8 w-8"
+                        className="rounded-md border border-[#E4E1D8] object-cover h-8 w-8 shrink-0"
                       />
-                      <span className="text-xs font-semibold text-[#14192D]">
+                      <span className="text-xs font-semibold text-[#14192D] truncate">
                         {pickLocalized(cat as unknown as Record<string, unknown>, "name", locale)}
                       </span>
                     </Link>
@@ -381,12 +402,13 @@ export function SiteHeader({
           </button>
         </form>
       </div>
+    </header>
 
-      {/* Mobile Slide-Out Drawer */}
+      {/* Mobile Slide-Out Drawer (outside header so backdrop-blur never clips fixed positioning) */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <div className="relative w-80 max-w-[85vw] bg-white h-full overflow-y-auto p-5 shadow-2xl flex flex-col gap-4">
+          <div className="relative w-80 max-w-[85vw] bg-white h-full overflow-y-auto p-5 shadow-2xl flex flex-col gap-4 z-10">
             <div className="flex items-center justify-between border-b border-[#E4E1D8] pb-3">
               <span className="font-extrabold text-[#1F2A5C] text-lg">ZAMEEL | زميل</span>
               <button
@@ -428,7 +450,7 @@ export function SiteHeader({
             <div className="border-t border-[#E4E1D8] pt-3">
               <p className="text-xs font-bold uppercase text-[#5A6072] mb-2">{t.nav.categories}</p>
               <div className="grid grid-cols-1 gap-1.5">
-                {rootCategories.slice(0, 10).map((cat) => (
+                {rootCategories.map((cat) => (
                   <Link
                     key={cat.id}
                     href={`/category/${cat.slug}`}
@@ -443,13 +465,24 @@ export function SiteHeader({
 
             <div className="mt-auto border-t border-[#E4E1D8] pt-3 flex flex-col gap-2">
               {userEmail ? (
-                <Link
-                  href="/dashboard"
-                  onClick={() => setMobileOpen(false)}
-                  className="w-full rounded-xl bg-[#1F2A5C] py-2.5 text-center text-sm font-semibold text-white"
-                >
-                  {t.nav.dashboard}
-                </Link>
+                <>
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="w-full rounded-xl bg-[#1F2A5C] py-2.5 text-center text-sm font-semibold text-white"
+                  >
+                    {t.nav.dashboard}
+                  </Link>
+                  {(userRole === "admin" || userRole === "moderator") && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setMobileOpen(false)}
+                      className="w-full rounded-xl bg-[#FF6B4A] py-2.5 text-center text-sm font-semibold text-white"
+                    >
+                      {t.nav.admin}
+                    </Link>
+                  )}
+                </>
               ) : (
                 <Link
                   href="/login"
@@ -463,6 +496,6 @@ export function SiteHeader({
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

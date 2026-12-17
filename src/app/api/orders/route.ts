@@ -2,8 +2,27 @@ import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/auth/guards";
 import { checkoutSchema } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getServerDemoSession } from "@/lib/auth/demo-session";
 
 export async function POST(request: Request) {
+  if (!isSupabaseConfigured()) {
+    const demo = await getServerDemoSession();
+    if (!demo) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+    const body = await request.json().catch(() => null);
+    const parsed = checkoutSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid checkout fields." }, { status: 400 });
+    }
+    if (parsed.data.payment_method === "online_pending") {
+      return NextResponse.json({ error: "Online payment gateway is pending integration." }, { status: 400 });
+    }
+    const orderNumber = `ZML-DEMO-${Date.now().toString().slice(-6)}`;
+    return NextResponse.json({ order_number: orderNumber, mode: "presentation_demo" }, { status: 201 });
+  }
+
   const { errorResponse, supabase, user } = await requireAuthenticatedUser();
   if (errorResponse || !supabase || !user) return errorResponse!;
 

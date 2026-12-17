@@ -5,17 +5,20 @@ import { supportTicketSchema } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json(
-      { error: "Supabase is not configured yet. Support tickets require database connectivity." },
-      { status: 503 }
-    );
-  }
-
   const body = await request.json().catch(() => null);
   const parsed = supportTicketSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid support request." }, { status: 400 });
+  }
+
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json(
+      {
+        ticket_number: `TKT-${Date.now().toString().slice(-6)}`,
+        mode: "presentation_demo",
+      },
+      { status: 201 }
+    );
   }
 
   const supabase = await createClient();
