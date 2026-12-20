@@ -182,7 +182,7 @@ export function getDemoAdminOverview() {
           text_en:
             "Free campus pickup at Innovation University & Cairo University Hubs — Use code ZAMEEL10 for 10% off your first order!",
           text_ar:
-            "استلام مجاني من نقاط الحرم الجامعي بجامعة الابتكار وجامعة القاهرة — استخدم كود ZAMEEL10 لخصم 10% على طلبك الأول!",
+            "استلام مجاني من نقاط الحرم الجامعي بجامعة الابتكار — استخدم كود ZAMEEL10 لخصم 10% على طلبك الأول!",
         },
       },
     ],
