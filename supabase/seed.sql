@@ -462,7 +462,7 @@ INSERT INTO public.site_settings (key, value) VALUES
   ('announcement_bar', '{
     "enabled": true,
     "text_en": "Free campus pickup at Innovation University & Cairo University Hubs — Use code ZAMEEL10 for 10% off your first order!",
-    "text_ar": "استلام مجاني من نقاط الحرم الجامعي بجامعة الابتكار وجامعة القاهرة — استخدم كود ZAMEEL10 لخصم 10% على طلبك الأول!",
+    "text_ar": "استلام مجاني من نقاط الحرم الجامعي بجامعة الابتكار — استخدم كود ZAMEEL10 لخصم 10% على طلبك الأول!",
     "link_url": "/shop"
   }'::JSONB),
   ('homepage_config', '{

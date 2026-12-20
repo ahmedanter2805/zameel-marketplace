@@ -127,7 +127,9 @@ export function SiteHeader({
               href={announcement.link_url ?? "/shop"}
               className="flex-1 text-center font-medium hover:text-[#FFC857] transition-colors"
             >
-              {locale === "ar" ? announcement.text_ar : announcement.text_en}
+              {locale === "ar"
+                ? announcement.text_ar.replace(/\s*وجامعة القاهرة/g, "")
+                : announcement.text_en}
             </Link>
             <button
               type="button"
